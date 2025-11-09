@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+management:
+  health:
+    circuitbreakers:
+      enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      serviceA:
+        registerHealthIndicator: true           # Exposes circuit breaker status in /actuator/health
+        eventConsumerBufferSize: 10             # Number of circuit breaker events to keep in memory
+        failureRateThreshold: 50                # Opens the circuit if 50% of the calls fail
+        minimumNumberOfCalls: 5                 # Minimum number of calls required before calculating failure rate
+        automaticTransitionFromOpenToHalfOpenEnabled: true  # Automatically transitions from OPEN to HALF_OPEN after wait duration
+        waitDurationInOpenState: 5s             # Time the circuit stays OPEN before attempting to transition to HALF_OPEN
+        permittedNumberOfCallsInHalfOpenState: 3 # Number of test calls allowed when circuit is HALF_OPEN
+        slidingWindowSize: 10                   # Number of calls recorded in the sliding window
+        slidingWindowType: COUNT_BASED          # Sliding window based on number of calls, not time duration
+
+  retry:
+    instances:
+      serviceA:
+        registerHealthIndicator: true           # Exposes retry status in /actuator/health
+        maxRetryAttempts: 5                     # Maximum retry attempts before giving up
+        waitDuration: 5s                        # Wait time between consecutive retry attempts
+
+  ratelimiter:
+    instances:
+      serviceA:
+        registerHealthIndicator: false          # Rate limiter health indicator disabled
+        limitForPeriod: 5                       # Maximum number of calls permitted per refresh period
+        limitRefreshPeriod: 10s                 # Period after which the rate limit counter resets
+        timeoutDuration: 3s                     # Maximum time a thread waits for permission before failing
